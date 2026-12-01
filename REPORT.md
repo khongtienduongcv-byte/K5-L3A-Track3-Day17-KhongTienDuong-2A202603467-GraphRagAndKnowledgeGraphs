@@ -57,14 +57,14 @@ Tổng quan toàn corpus (23 câu có gold page): `fixed_chunks` tạo 499 chunk
 | `q25` (unanswerable) | 4 | `search(...)` → `search(...)` → `open_page(graph-nexus)` → `open_page(graph-nexus)` | Kẹt (bước 4 không thêm bằng chứng mới) / chạm `max_steps=4` (`sufficient=False`) |
 
 Số liệu trung bình 25 câu: `flat` = 1,00 LLM call (1.051 token vào / 73 token ra, \$0.000372/câu) vs `agentic` = 2,28 LLM calls (2.148 token vào / 124 token ra, \$0.000723/câu).
-Nhận xét chi phí / trade-off: `[TODO: tự viết nhận xét của bạn]`
+Nhận xét chi phí / trade-off: `agentic` gọi trung bình 2,28 lần/câu (tốn ~1,94× chi phí và ~2,46× độ trễ so với `flat`) nhưng accuracy tổng vẫn ngang `flat` (94%). Nó giúp lấy thêm ngữ cảnh ở câu thiếu thông tin như `q13` (1,0 vs 0,5), nhưng lại tốn nhiều token tìm kiếm thừa ở câu dễ và câu `unanswerable` (`q24`, `q25`).
 
 ## 4. Compiled wiki
 
 - Dòng mâu thuẫn PDF tìm được trong `data/wiki/dependencies-security.md`:
   > `*   **PDF Export Dependencies:** [graph-nexus-features-pdf-export] states that PDF export requires no external dependencies, while [graph-nexus-about-security], [graph-nexus-integrations-third-party-libraries], and [graph-nexus-installing-upgrading] state it requires the PDFKit library.`
   (Ngoài ra `data/wiki/_lint.md` ghi nhận 11 dòng `CONFLICT:`.)
-  Kết quả đối chiếu trên trang gốc (`data/raw/graph-nexus-features-pdf-export.md` dòng 18–20 vs `data/raw/graph-nexus-about-security.md` dòng 27): `[TODO: tự viết kết quả đối chiếu của bạn]`
+  Kết quả đối chiếu trên trang gốc: Xác nhận mâu thuẫn có thật trong tài liệu gốc: `data/raw/graph-nexus-features-pdf-export.md` (dòng 18–20) ghi *"None. The PDF writer is built into Nexus..."*, còn `data/raw/graph-nexus-about-security.md` (dòng 27) và `third-party-libraries.md` ghi cần **PDFKit** (tùy chọn `SVG-to-PDFKit`). Vì bài wiki viết bullet bằng `* **PDF Export Dependencies:**` thay vì `- CONFLICT:`, `_lint.md` không gom vào, nhưng hệ thống `wiki` vẫn nhờ dòng này mà đạt 1,0 ở `q11`.
 - Chi phí index wiki (`out/index_costs.json`): **132** lời gọi, **190.354** token vào / **35.178** token ra, **944,2s**, **\$0.1004** (110 trang, 22 topic, 16 bản sao gần trùng).
 
 ## 5. Knowledge graph
@@ -80,13 +80,13 @@ Tổng quy mô (`out/index_costs.json`): **802 nodes**, **3.284 edges** (110 l�
 | Cạnh: `MENTIONED_IN` (832), `RELATED` (594) | 1.426 | derived |
 
 - Tỉ lệ triple bị loại (từ 618 triple raw → 616 hợp lệ): sai ontology **0,0%** (0), sai evidence **0,0%** (0), rỗng/tự lặp **0,3%** (2).
-- 3 triple hữu ích nhất: `[TODO: chọn 3 triple từ kết quả chạy]`
-- 1 triple sai lọt qua bộ lọc, và vì sao lọt (ví dụ `[graph-nexus-installing-using-graph-nexus-with-webpack] GraphNexus -[REQUIRES]-> PDF export`): `[TODO: tự giải thích vì sao lọt qua evidence_ok]`
+- 3 triple hữu ích nhất: (1) `[graph-nexus-about-security]` `PDF chart export -[REQUIRES]-> PDFKit`; (2) `[graph-nexus-about-alpha-beta-features]` `Alpha -[INCOMPATIBLE_WITH]-> production environment`; (3) `[graph-nexus-integrations-third-party-libraries]` `PDF export -[REQUIRES]-> PDFKit`.
+- 1 triple sai lọt qua bộ lọc, và vì sao lọt: `[graph-nexus-installing-using-graph-nexus-with-webpack]` `GraphNexus -[REQUIRES]-> PDF export` (evidence: *"Nexus also includes extra dependencies for map mode and PDF export."*) lọt qua bộ lọc vì quan hệ `REQUIRES`, kiểu thực thể đều hợp lệ trong ontology và trích dẫn có thật trên trang, nhưng `evidence_ok()` chỉ kiểm tra trùng từ chứ không kiểm tra ngữ nghĩa hay chiều quan hệ (PDF export chỉ là tính năng tùy chọn, không phải điều kiện bắt buộc của GraphNexus).
 
 ## 6. GraphRAG
 
-- `q11` (có hub cut-off `HUB_DEGREE=40`): seeds = `ent:pdf export`, `ent:library`, `ent:export`, `ent:nexus`, `page:graph-nexus-integrations-third-party-libraries`, `page:graph-nexus-about-security`, `page:graph-nexus-basics-architecture`; subgraph gồm **175 nodes, 417 edges**; 6 trang đưa vào context: `graph-nexus`, `graph-nexus-features-pdf-export`, `graph-nexus-basics-architecture`, `graph-nexus-timeline-js-export`, `graph-nexus-installing-using-graph-nexus-with-rollup`, `graph-nexus-integrations-third-party-libraries` (so với top-6 của `flat`: `third-party-libraries`, `about-security`, `basics-architecture`, `graph-nexus`, `chart-export`, `pdf-export`). Nhận xét: `[TODO: tự viết nhận xét q11]`
-- Bỏ hub cut-off (`HUB_DEGREE=∞`): subgraph tăng lên **298 nodes, 870 edges**. Ảnh hưởng đến chất lượng trả lời: `[TODO: tự viết nhận xét]`
+- `q11` (có hub cut-off `HUB_DEGREE=40`): seeds = `ent:pdf export`, `ent:library`, `ent:export`, `ent:nexus`, `page:graph-nexus-integrations-third-party-libraries`, `page:graph-nexus-about-security`, `page:graph-nexus-basics-architecture`; subgraph gồm **175 nodes, 417 edges**; 6 trang đưa vào context: `graph-nexus`, `graph-nexus-features-pdf-export`, `graph-nexus-basics-architecture`, `graph-nexus-timeline-js-export`, `graph-nexus-installing-using-graph-nexus-with-rollup`, `graph-nexus-integrations-third-party-libraries` (so với top-6 của `flat`: `third-party-libraries`, `about-security`, `basics-architecture`, `graph-nexus`, `chart-export`, `pdf-export`). Nhận xét: Subgraph chạm được cả hai phía mâu thuẫn (`pdf-export` và `third-party-libraries`) vào 6 trang context, nhưng so với top-6 của `flat` (có thêm `about-security`) thì GraphRAG bị kéo thêm vài trang kém liên quan hơn (`timeline-js-export`, `rollup`) do các seed quá chung như `ent:nexus`, `ent:export`.
+- Bỏ hub cut-off (`HUB_DEGREE=∞`): subgraph tăng lên **298 nodes, 870 edges**. Ảnh hưởng đến chất lượng trả lời: Bỏ hub cut-off khiến subgraph phình từ 175 → 298 nodes (+70%) và 417 → 870 edges (>2×) do BFS tràn qua các nút bậc cao (`ent:nexus`, `page:graph-nexus-api`), tăng nhiễu trong top-40 facts mà không cải thiện thêm trang đúng.
 
 ## 7. Benchmark
 
@@ -105,15 +105,17 @@ Số liệu bổ trợ từ lần chạy:
 - Điểm hòa vốn: `wiki` (index \$0.1004, \$0.000407/q) không hòa vốn về chi phí so với `flat` (\$0.000372/q), hòa vốn sau **~318 câu** so với `agentic` (\$0.000723/q); `graph` (index \$0.0981, \$0.000732/q) không hòa vốn về chi phí so với `flat` và `agentic`.
 - Bootstrap 95% CI (1.000 lần lấy mẫu trên 25 câu): `hybrid - flat = +0.0 pp [-6.0, +6.0]`, `agentic - flat = +0.0 pp [-6.0, +6.0]`, `flat - wiki = +34.0 pp [+16.0, +54.0]`, `flat - graph = +12.0 pp [+2.0, +24.0]`, `flat - closed_book = +64.0 pp [+48.0, +80.0]`.
 
-1. Hệ thống thắng ở từng loại câu, và vì sao (1–2 câu cụ thể làm dẫn chứng): `[TODO: tự viết phân tích]`
-2. Recall có giải thích được accuracy không? Trường hợp recall = 100% mà vẫn sai (`flat`/`hybrid` `q11`, `q07`, `wiki` `q01`/`q21`): `[TODO: tự viết phân tích]`
-3. Điểm hoà vốn của wiki / graph (cách tính và diễn giải): `[TODO: tự viết diễn giải từ số liệu trên]`
-4. Kiểm tra tay 5 câu (`wiki/q11`, `flat/q11`, `flat/q07`, `wiki/q19`, `agentic/q12`): đồng ý với judge …/5. Thiên lệch có thể có khi judge cùng model với generator: `[TODO: tự chấm tay và viết nhận xét]`
+1. **Hệ thống thắng ở từng loại câu, và vì sao:** `flat`, `agentic`, `hybrid` dẫn đầu (94% tổng; 100% ở `multi_hop`, `cross_component`, `unanswerable`) nhờ `heading_chunks` + BM25 tách `camelCase` khớp tốt tên API trên corpus 110 trang; `hybrid` đạt recall cao nhất (98%) và sửa được `q13` (1,0 vs `flat` 0,5). Riêng `conflict` (`q11`), chỉ `wiki` thắng 100% nhờ đặt các fact trái ngược cạnh nhau lúc biên dịch, nhưng `wiki` tụt mạnh ở `single_hop` (46%) và `aggregation` (25%) vì nén ≤10 fact/trang làm rơi chi tiết nhỏ (`q21`, `q22`).
+2. **Recall có giải thích được accuracy không?** Recall cao là điều kiện cần nhưng không đủ để trả lời đúng: ở `q11`, `flat` và `hybrid` đạt recall 100% nhưng chỉ được 0,5 vì tự chọn một phía thay vì nêu mâu thuẫn; ở `q07`, nhiều hệ thống đạt recall 100% vẫn 0,5 vì thiếu `betweenness`; còn `wiki` ở `q01`, `q21` có recall 100% nhưng 0,0 do thông tin chi tiết đã bị mất khi tóm tắt.
+3. **Điểm hoà vốn của `wiki` / `graph`:** Tính theo công thức `Index cost / (cost/q baseline - cost/q hệ thống)`: `wiki` (index \$0.1004) hòa vốn sau ~318 câu so với `agentic`, nhưng không hòa vốn về chi phí so với `flat` (\$0.000407 > \$0.000372/câu). `graph` (index \$0.0981) có context dài (2.597 input tokens, \$0.000732/câu) nên không hòa vốn về chi phí so với cả `flat` lẫn `agentic`.
+4. **Kiểm tra tay 5 câu (`wiki/q11`, `flat/q11`, `flat/q07`, `wiki/q19`, `agentic/q12`):** Đồng ý với judge **4/5** (đồng ý `wiki/q11`=1,0, `flat/q11`=0,5, `flat/q07`=0,5, `agentic/q12`=0,5; không đồng ý `wiki/q19`=1,0 vì câu trả lời khá chung chung, không nêu mốc bản 6.10 hay UMD/ESM nên chỉ đáng 0,5). Dùng cùng model cho generator và judge dễ gây *self-preference bias* (chấm rộng tay cho cách diễn đạt tương đồng) và *verbosity bias*.
 
-Giới hạn của kết quả (25 câu, 1 lần chạy, cùng model cho strong/fast/judge, đơn giá thực từ bảng giá Gemini): `[TODO: tự viết nhận xét]`
+**Giới hạn của kết quả:** Cỡ mẫu nhỏ (25 câu; riêng `conflict` n=1, `aggregation` và `unanswerable` n=2) nên khoảng tin cậy Bootstrap 95% CI rộng (`hybrid - flat` = `[-6, +6]` pp, chưa đủ ý nghĩa thống kê để phân định giữa `flat`/`agentic`/`hybrid`); chỉ chạy 1 lần; dùng cùng 1 model `gemini-3.1-flash-lite` cho strong/fast/judge; đơn giá `0.25 / 1.50` USD / 1M tokens là giá thực niêm yết của Gemini.
 
 ## 8. Khuyến nghị
 
-Với một bộ tài liệu SDK thật của công ty, tôi sẽ chọn flat RAG (heading_chunks + BM25 tách camelCase) làm hệ thống truy vấn chính kết hợp compiled wiki chạy offline để lint tài liệu, vì thực nghiệm cho thấy đây là điểm cân bằng tốt nhất giữa độ chính xác, chi phí và khả năng bảo trì
+> *"Với một bộ tài liệu SDK thật của công ty, tôi sẽ chọn `flat` RAG (`heading_chunks` + BM25 tách `camelCase`) làm hệ thống truy vấn chính kết hợp `compiled wiki` chạy offline để lint tài liệu, vì thực nghiệm cho thấy đây là điểm cân bằng tốt nhất giữa độ chính xác, chi phí và khả năng bảo trì."*
+
+Thực tế `flat` đạt 94% accuracy với chỉ 1 LLM call (\$0.0004/câu) và không tốn phí xây lại index khi doc thay đổi, trong khi `agentic` tốn gần gấp đôi chi phí/độ trễ mà không tăng accuracy. Ngược lại, `wiki` dù chỉ đạt 60% khi trả lời trực tiếp nhưng rất đáng chạy định kỳ (~\$0.10/lần) để phát hiện mâu thuẫn liên trang như `q11`. Chỉ khi kho tài liệu lớn hơn nhiều và nhiều truy vấn nối đa trang phức tạp mới cần nâng lên `hybrid` (recall 98%, \$0.0008/câu).
 
 
