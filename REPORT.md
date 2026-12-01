@@ -114,6 +114,6 @@ Giới hạn của kết quả (25 câu, 1 lần chạy, cùng model cho strong/
 
 ## 8. Khuyến nghị
 
-> *"Với một bộ tài liệu SDK thật của công ty, tôi sẽ chọn … vì …"*
+Với một bộ tài liệu SDK thật của công ty, tôi sẽ chọn flat RAG (heading_chunks + BM25 tách camelCase) làm hệ thống truy vấn chính kết hợp compiled wiki chạy offline để lint tài liệu, vì thực nghiệm cho thấy đây là điểm cân bằng tốt nhất giữa độ chính xác, chi phí và khả năng bảo trì
 
-`[TODO: tự viết 3–5 câu khuyến nghị dựa trên số liệu mục 7]`
+
